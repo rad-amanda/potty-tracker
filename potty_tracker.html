@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🐾 Potty Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f7f6f3;
+      --surface: #ffffff;
+      --border: rgba(0,0,0,0.1);
+      --border-light: rgba(0,0,0,0.06);
+      --text-primary: #1a1a18;
+      --text-secondary: #6b6b68;
+      --text-tertiary: #a0a09d;
+      --pee-bg: #fef9ed;
+      --pee-border: #f5d98b;
+      --pee-text: #7a5c0a;
+      --poo-bg: #eef8f4;
+      --poo-border: #8ed4bc;
+      --poo-text: #0d5c43;
+      --danger: #c0392b;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1a18;
+        --surface: #242422;
+        --border: rgba(255,255,255,0.12);
+        --border-light: rgba(255,255,255,0.07);
+        --text-primary: #f0ede8;
+        --text-secondary: #9a9a95;
+        --text-tertiary: #606060;
+        --pee-bg: #2e2810;
+        --pee-border: #7a5c0a;
+        --pee-text: #f5d98b;
+        --poo-bg: #0d2820;
+        --poo-border: #0d5c43;
+        --poo-text: #8ed4bc;
+        --danger: #e74c3c;
+      }
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 0 0 5rem;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-light);
+      padding: 1.25rem 1.25rem 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .app-title {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+
+    .app-date {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .stats-strip {
+      display: flex;
+      gap: 8px;
+      margin-top: 1rem;
+    }
+
+    .stat-pill {
+      flex: 1;
+      background: var(--bg);
+      border-radius: var(--radius-sm);
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--border-light);
+    }
+
+    .stat-pill .num {
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .stat-pill .lbl {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .main {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 1.25rem 1rem;
+    }
+
+    .log-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 1.75rem;
+    }
+
+    .log-btn {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .log-btn:active {
+      transform: scale(0.96);
+    }
+
+    .log-btn.pee { border-color: var(--pee-border); }
+    .log-btn.poo { border-color: var(--poo-border); }
+
+    .log-btn .icon { font-size: 36px; line-height: 1; }
+    .log-btn .btn-label { font-size: 15px; font-weight: 600; }
+    .log-btn .btn-sub { font-size: 11px; color: var(--text-secondary); }
+
+    .log-btn.pee .btn-label { color: var(--pee-text); }
+    .log-btn.poo .btn-label { color: var(--poo-text); }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 10px;
+    }
+
+    .log-list { display: flex; flex-direction: column; gap: 7px; }
+
+    .entry {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .entry-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .entry.pee .entry-icon { background: var(--pee-bg); }
+    .entry.poo .entry-icon { background: var(--poo-bg); }
+
+    .entry-info { flex: 1; min-width: 0; }
+
+    .entry-type {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .entry.pee .entry-type { color: var(--pee-text); }
+    .entry.poo .entry-type { color: var(--poo-text); }
+
+    .entry-time {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .entry-del {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-tertiary);
+      font-size: 18px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      line-height: 1;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .entry-del:hover { color: var(--danger); background: rgba(192,57,43,0.08); }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-secondary);
+    }
+
+    .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+
+    .day-divider {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      padding: 1rem 0 6px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      background: var(--text-primary);
+      color: var(--bg);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .clear-link {
+      display: block;
+      text-align: center;
+      margin-top: 1.5rem;
+      font-size: 12px;
+      color: var(--text-tertiary);
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .clear-link:hover { color: var(--danger); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="app-title">🐾 Potty Tracker</div>
+    <div class="app-date" id="app-date"></div>
+  </div>
+  <div class="stats-strip">
+    <div class="stat-pill">
+      <div class="num" id="stat-today">0</div>
+      <div class="lbl">Today</div>
+    </div>
+    <div class="stat-pill">
+      <div class="num" id="stat-pee">0</div>
+      <div class="lbl">💧 Pees</div>
+    </div>
+    <div class="stat-pill">
+      <div class="num" id="stat-poo">0</div>
+      <div class="lbl">💩 Poos</div>
+    </div>
+    <div class="stat-pill">
+      <div class="num" id="stat-last">—</div>
+      <div class="lbl">Last break</div>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  <div class="log-btns">
+    <button class="log-btn pee" onclick="logEvent('pee')" aria-label="Log a pee">
+      <span class="icon">💧</span>
+      <span class="btn-label">Pee</span>
+      <span class="btn-sub">Tap to log</span>
+    </button>
+    <button class="log-btn poo" onclick="logEvent('poo')" aria-label="Log a poo">
+      <span class="icon">💩</span>
+      <span class="btn-label">Poo</span>
+      <span class="btn-sub">Tap to log</span>
+    </button>
+  </div>
+
+  <div class="section-label">Log</div>
+  <div id="log-list" class="log-list"></div>
+  <button class="clear-link" onclick="clearAll()">Clear all entries</button>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const KEY = 'dog_potty_v1';
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '[]'); }
+    catch { return []; }
+  }
+
+  function save(entries) {
+    localStorage.setItem(KEY, JSON.stringify(entries));
+  }
+
+  function logEvent(type) {
+    const entries = load();
+    entries.unshift({ id: Date.now(), type, ts: new Date().toISOString() });
+    save(entries);
+    render();
+    showToast(type === 'pee' ? '💧 Pee logged!' : '💩 Poo logged!');
+  }
+
+  function deleteEntry(id) {
+    save(load().filter(e => e.id !== id));
+    render();
+  }
+
+  function clearAll() {
+    if (confirm('Delete all entries? This cannot be undone.')) {
+      save([]);
+      render();
+    }
+  }
+
+  function fmt(isoStr) {
+    const d = new Date(isoStr);
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function dayLabel(isoStr) {
+    const d = new Date(isoStr);
+    const today = new Date();
+    const yest = new Date();
+    yest.setDate(today.getDate() - 1);
+    if (d.toDateString() === today.toDateString()) return 'Today';
+    if (d.toDateString() === yest.toDateString()) return 'Yesterday';
+    return d.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+  }
+
+  function timeSince(isoStr) {
+    const diff = Math.floor((Date.now() - new Date(isoStr)) / 60000);
+    if (diff < 1) return 'just now';
+    if (diff < 60) return diff + 'm ago';
+    const h = Math.floor(diff / 60);
+    const m = diff % 60;
+    return m > 0 ? h + 'h ' + m + 'm ago' : h + 'h ago';
+  }
+
+  function render() {
+    const entries = load();
+    const today = entries.filter(e => new Date(e.ts).toDateString() === new Date().toDateString());
+
+    document.getElementById('app-date').textContent = new Date().toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+    document.getElementById('stat-today').textContent = today.length;
+    document.getElementById('stat-pee').textContent = today.filter(e => e.type === 'pee').length;
+    document.getElementById('stat-poo').textContent = today.filter(e => e.type === 'poo').length;
+    document.getElementById('stat-last').textContent = entries.length ? timeSince(entries[0].ts) : '—';
+
+    const list = document.getElementById('log-list');
+    if (!entries.length) {
+      list.innerHTML = `<div class="empty-state"><div class="empty-icon">🐕</div><p>No entries yet.<br>Tap a button above to log a break!</p></div>`;
+      return;
+    }
+
+    let html = '';
+    let lastDay = null;
+    for (const e of entries.slice(0, 50)) {
+      const day = dayLabel(e.ts);
+      if (day !== lastDay) {
+        html += `<div class="day-divider">${day}</div>`;
+        lastDay = day;
+      }
+      html += `
+        <div class="entry ${e.type}">
+          <div class="entry-icon">${e.type === 'pee' ? '💧' : '💩'}</div>
+          <div class="entry-info">
+            <div class="entry-type">${e.type === 'pee' ? 'Pee' : 'Poo'}</div>
+            <div class="entry-time">${fmt(e.ts)}</div>
+          </div>
+          <button class="entry-del" onclick="deleteEntry(${e.id})" aria-label="Delete entry">×</button>
+        </div>`;
+    }
+    list.innerHTML = html;
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  setInterval(render, 60000);
+  render();
+</script>
+</body>
+</html>
